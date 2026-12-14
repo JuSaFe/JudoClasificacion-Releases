@@ -31,8 +31,8 @@ sale el ranking de cada categoría, cada sexo y cada peso, más el ranking de cl
 de las competiciones por equipos y el informe en PDF listo para publicar.
 
 Cierra el círculo por el otro lado: con la clasificación que hay hasta ese momento numera a los
-inscritos de la **siguiente** competición, y ese archivo se importa de vuelta en JudoAdministración
-para que el sorteo separe a los cabezas de serie.
+inscritos de la **siguiente** competición (su «Rank»), y ese archivo se importa de vuelta en
+JudoAdministración, donde se convierte en los cabezas de serie de cada peso para el sorteo.
 
 Una temporada puede llevar **varios circuitos a la vez** —el oficial de la federación y el
 extraoficial de iniciación—, cada uno con sus jornadas, sus puntos y su propio informe.

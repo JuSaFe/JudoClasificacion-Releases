@@ -31,7 +31,7 @@ Services/
   Actualizacion/ Comprobar, descargar y sustituir la aplicación.
   Importacion/   Meter un resultados.json en la base de datos.
   Clasificacion/ El cálculo del ranking. Es el corazón.
-  Ranking/       Poner el Ranking en un participantes.json.
+  Ranking/       Poner el puesto (campo Wrl, «Rank») en un participantes.json.
   Pdf/           El informe, con QuestPDF.
 ViewModels/      Una por pantalla. CommunityToolkit.Mvvm.
 Views/           Su XAML. Las empareja ViewLocator por el nombre.
