@@ -93,10 +93,15 @@ esquema».
 Es la decisión de diseño menos evidente de la aplicación, así que conviene tenerla clara antes de
 tocar `BaremoTabla`.
 
-El baremo **no es una tabla que se edita**: es una sucesión de versiones. Cada competición guarda con
-cuál entró (`competiciones.id_baremo`) y sigue puntuando con ésa para siempre. Guardar desde la
-pantalla de configuración **crea una fila nueva** en `baremos` y la deja apuntada en el ajuste
-`baremo_actual`, que es el que usarán las competiciones que se carguen después.
+El baremo es **de cada circuito** (`baremos.id_circuito`) y dentro de él es una sucesión de versiones.
+Cada competición guarda con cuál entró (`competiciones.id_baremo`) y sigue puntuando con ésa. El que
+usarán las que se carguen después es el ajuste `baremo_actual` **de su circuito**. La pantalla de
+configuración edita siempre el circuito elegido en la barra de arriba.
+
+`BaremoTabla.Guardar` decide qué hacer con lo que hay en pantalla: si es igual que una versión del
+circuito, vuelve a usar ésa; si la de partida no la usa ninguna competición (ni otro circuito), la
+corrige en sitio; y si no, **crea una nueva**. Cuando hay competiciones del circuito que puntúan con
+otra, la pantalla pregunta si también pasan a ésta o se quedan como están.
 
 El motivo: la federación cambia el baremo de un año para otro, y a veces a mitad de temporada. Si las
 reglas se editaran en sitio, ese cambio reescribiría hacia atrás la clasificación que ya se publicó en
@@ -108,9 +113,29 @@ de cada resultado, y no de una vez con una sola tabla. En una temporada a mitad 
 dos, así que `Clasificador` se los trae todos juntos (`BaremoTabla.ReglasDe`) en vez de consultar uno
 por jornada.
 
-Para el caso en que sí hay que recalcular hacia atrás —un baremo que se metió MAL desde el principio—
-está `BaremoTabla.Reasignar`, que la pantalla de competiciones ofrece fila a fila con un aviso claro.
-Nunca automáticamente.
+Recalcular hacia atrás —un baremo que se metió MAL desde el principio— se hace desde esa pregunta para
+todo el circuito, o fila a fila en la pantalla de competiciones (`BaremoTabla.Reasignar`). Nunca sin
+preguntar. La excepción es mover una competición de circuito, o reimportarla en otro: toma el baremo
+del destino, porque el que traía era de otra clasificación.
+
+### Los ajustes de cada circuito
+
+Las mejores jornadas, juntar los pesos élite y puntuar a los descalificados también son del circuito:
+están en `ajustes_circuito`, y `Ajustes.DeCircuito` dice cuáles son. La tabla `ajustes` guarda lo que
+es de toda la aplicación y el valor de partida de esos cinco. `Circuitos.CompletarAjustes`, que corre
+al arrancar y al crear un circuito, rellena solo lo que falte: el baremo de sus competiciones, o lo
+del circuito que se llame igual en otra temporada, o el valor de partida.
+
+### Llevar la configuración a otro equipo
+
+«Exportar» escribe un JSON con el baremo y la forma de sumar que hay **en pantalla** (`ArchivoBaremo`),
+por puesto y por nombre: sin ids, que en otra base no significan nada. «Importar» lo pone en el circuito
+que se esté editando, se llame como se llame el del archivo, y pasa por el mismo guardado que hacerlo a
+mano. `Formato` es lo que lo distingue de un `resultados.json`.
+
+De la pantalla no se sale con cambios sin guardar sin preguntar: `ConfiguracionViewModel.PuedeSalirAsync`,
+que consulta la ventana antes de cambiar de circuito, de temporada o de sección. El circuito se activa en
+la base **después** de la respuesta.
 
 ## 5. El cálculo
 
@@ -130,7 +155,10 @@ presente al tocarlo:
 - **Las N mejores jornadas** es lo que evita que quien no puede ir a todas las copas quede
   descolgado. Las que no cuentan salen igualmente en el informe, en gris y en cursiva: son resultados
   reales y la gente los busca.
-- **Los empates comparten posición** (1, 2, 3, 3, 5…). El nombre solo ordena; no deshace el empate.
+- **Los empates comparten posición** (1, 2, 3, 3, 5…). El nombre solo ordena; no deshace el empate. En la
+  de clubes, después de los bronces deciden los cuartos, los quintos y los séptimos, puntúen o no.
+- **Una categoría tiene un solo nombre en la base.** «Júnior» y «Junior» son la misma: al importar se
+  guarda como ya estuviera, y lo cargado antes se junta al arrancar (ver `Categorias`).
 
 ### Tres clasificaciones que no se mezclan
 
@@ -140,7 +168,7 @@ presente al tocarlo:
 | La tabla | categoría + sexo + peso | una para todo el circuito | categoría + división (+ sexo) |
 | Quién | el judoka (licencia) | el club del judoka | la **agrupación** del equipo |
 | Escala del baremo | `puntos` | `puntos_club` | `puntos_equipo` |
-| Por jornada | su mejor resultado | todo suma | su mejor equipo |
+| Por jornada | el de su peso | todo suma | su mejor equipo |
 | Jornadas que suman | las N mejores (o todas) | todas | todas |
 | Columnas extra | — | competiciones | competiciones y mejor puesto |
 
@@ -156,9 +184,8 @@ porque mide otra cosa —lo que aporta un judoka a su club, que de fábrica no p
 séptimos—; la de equipos puntúa el puesto de un equipo en su cuadro, que es lo que un judoka en su
 peso, y por eso de partida copia la individual.
 
-**Por jornada, su mejor equipo**: un club que lleva dos equipos a la misma división puntúa una vez,
-como un judoka que compite en dos pesos el mismo día. **Se ordena como el de clubes** —puntos, oros,
-platas, bronces— y los empates comparten posición como en el individual.
+**Por jornada, su mejor equipo**: un club que lleva dos equipos a la misma división puntúa una vez.
+**Se ordena por** puntos, oros, platas y bronces, y los empates comparten posición como en el individual.
 
 ## 6. Actualizar
 

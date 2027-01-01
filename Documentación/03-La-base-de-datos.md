@@ -151,7 +151,7 @@ arranque es una migración que se ejecuta sin que nadie la esté mirando.
 
 `BaseDatos.cs` tiene un bloque `Migraciones` que **sí** se ejecuta en cada arranque, con dos
 condiciones: cada orden es **idempotente** (`ADD COLUMN IF NOT EXISTS`) y **no puede perder datos**.
-Hoy tiene tres:
+Hoy tiene cuatro:
 
 ```sql
 ALTER TABLE competiciones
@@ -167,12 +167,15 @@ DO $$ BEGIN
         UPDATE baremo_reglas SET puntos_equipo = puntos, cuenta_equipo = cuenta_individual;
     END IF;
 END $$;
+
+ALTER TABLE baremos
+    ADD COLUMN IF NOT EXISTS id_circuito INT …;
 ```
 
 Van ahí y no en la lista de «a mano» porque sin esas columnas la aplicación no arranca: dejarlo para
 después significaría que cualquiera que actualice se encuentra la aplicación rota sin saber por qué.
 
-Las dos últimas son de la **competición por equipos**. `por_equipos` entra a falso, que es lo que
+La segunda y la tercera son de la **competición por equipos**. `por_equipos` entra a falso, que es lo que
 eran todas las competiciones que ya estaban. Las columnas de equipo del baremo van dentro de un `DO`
 porque la vez que se crean hay que **darles valor** —la escala individual de cada versión, que es la
 que les corresponde de partida—, y un `UPDATE` suelto se repetiría en cada arranque pisando lo que se
@@ -184,6 +187,12 @@ son `CREATE TABLE IF NOT EXISTS` y se crean solas.
 Detrás corre `AdoptarCompeticionesSueltas`, que mete en el circuito por defecto de su temporada
 —creándolo si no está— las competiciones que se importaron antes de que existieran los circuitos. El
 histórico de quien ya usaba la aplicación es el circuito **oficial**, porque es lo que era.
+
+`baremos.id_circuito` es del **baremo por circuito**. Entra vacía, y detrás corren
+`Circuitos.CompletarAjustes`, que da a cada circuito sus filas de `ajustes_circuito` sin pisar las que
+ya tenga, y `AdoptarBaremosSueltos`, que da a su circuito, por el
+nombre, los baremos que no usó ninguna competición. Ninguna toca
+`competiciones.id_baremo`: actualizar no cambia ningún punto.
 
 Añadir algo a este bloque solo está justificado si cumple las dos condiciones. Si no, va a mano y se
 documenta aquí.
